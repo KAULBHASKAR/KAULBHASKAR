@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { useRef } from "react";
-import Button from "./Button";
+import Button from "../components/Button";
 import { TiLocationArrow } from "react-icons/ti";
 import type { MouseEvent } from "react";
 import AnimatedTitle from "./AnimatedTitle";
@@ -108,7 +108,7 @@ const Story: React.FC = () => {
             <p className="font-circular-web text-lg text-violet-50 text-center md:text-start">
               KAULBHASKAR is from the lineage of Sri Matsyendra Nath (also known as Machendra Nath) ji, a legend of Naths and one of 84 Maha Siddhas.
             </p>
-            <p className="mt-5 font-circular-web text-lg text-violet-50 text-center md:text-start">
+            <p className="mt-5 mb-2 font-circular-web text-lg text-violet-50 text-center md:text-start">
               KAULBHASKAR, an Elite Architect, is a Metaphysical Strategist for High-Performing Leaders.
             </p>
             <Button
