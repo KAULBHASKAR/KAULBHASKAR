@@ -117,7 +117,7 @@ export default function Navbar() {
               key={item.path}
               to={item.path}
               className={({ isActive }) => 
-                `text-lg font-medium transition-colors hover:text-blue-600 ${isActive ? "text-blue-600" : "text-white"}`
+                `text-lg font-bold transition-colors hover:text-blue-800 ${isActive ? "text-blue-700" : "text-white"}`
               }
             >
               {item.label}
