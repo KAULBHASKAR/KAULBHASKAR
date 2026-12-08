@@ -111,6 +111,13 @@ const Story: React.FC = () => {
             <p className="mt-5 font-circular-web text-lg text-violet-50 text-center md:text-start">
               KAULBHASKAR, an Elite Architect, is a Metaphysical Strategist for High-Performing Leaders.
             </p>
+            <Button
+            id="kaulbhaskar-guruji"
+            title="Detail Profile Of Kaulbhaskar Guru Ji"
+            leftIcon={<TiLocationArrow />}
+            containerClass="!bg-yellow-300 hover:!bg-white text-black font-semibold text-lg sm:text-xl transition-all duration-300 w-full sm:w-fit py-3 px-5 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95"
+            onClick={() => window.open("/profile", "_blank")}
+          />
           </div>
         </div>
       </div>
