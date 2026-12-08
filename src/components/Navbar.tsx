@@ -116,8 +116,10 @@ export default function Navbar() {
             <NavLink
               key={item.path}
               to={item.path}
-              className={({ isActive }) => 
-                `text-lg font-bold transition-colors hover:text-blue-200 ${isActive ? "text-blue-300" underline underline-offset-8" : "text-white"}`
+              className={({ isActive }) =>
+                `text-lg font-bold transition-colors hover:text-blue-200 ${
+                  isActive ? "text-blue-300 underline underline-offset-8" : "text-white"
+                }`
               }
             >
               {item.label}
