@@ -1,7 +1,6 @@
 import gsap from "gsap";
 import { useRef } from "react";
 import type { MouseEvent } from "react";
-import Button from "../components/Button";
 import { TiLocationArrow } from "react-icons/ti";
 import AnimatedTitle from "./AnimatedTitle";
 
