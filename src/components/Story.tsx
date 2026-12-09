@@ -110,12 +110,14 @@ const Story: React.FC = () => {
             <p className="mt-5 font-circular-web text-lg text-violet-50 text-center md:text-start">
               KAULBHASKAR, an Elite Architect, is a Metaphysical Strategist for High-Performing Leaders.
             </p>
-            <a 
-              href="/profile"
-              className="inline-flex items-center gap-2 bg-yellow-300 hover:bg-white text-black px-5 py-2.5 rounded-full text-md font-bold transition-transform active:scale-95 shadow-md"
-            >
-              Detail Profile Of Kaulbhaskar <TiLocationArrow className="text-lg" aria-hidden="true" />
-            </a>
+            <div className="mt-6 flex justify-start">
+              <a 
+                href="/profile"
+                className="inline-flex items-center gap-2 bg-yellow-300 hover:bg-white text-black px-5 py-2.5 rounded-full text-md font-bold transition-transform active:scale-95 shadow-md"
+              >
+                Detail Profile Of Kaulbhaskar <TiLocationArrow className="text-lg" aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </div>
