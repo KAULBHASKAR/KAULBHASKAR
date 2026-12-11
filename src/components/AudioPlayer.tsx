@@ -24,7 +24,7 @@ export default function AudioPlayer({ isPlaying }: AudioPlayerProps) {
     // after the user clicks the play button in your Navbar.
     <audio 
       ref={audioRef} 
-      src="/audio/loop.mp3" 
+      src="/audio/LALITA.mp4" 
       loop 
       preload="auto" 
       className="hidden"
