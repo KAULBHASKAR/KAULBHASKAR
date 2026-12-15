@@ -9,7 +9,7 @@ export default function Cohort() {
       {/* HERO SECTION */}
       <section className="relative px-6 py-24 mx-auto max-w-7xl sm:py-32 lg:px-8 flex flex-col items-center text-center">
         <span className="text-xs font-semibold tracking-widest text-[#c5a880] uppercase bg-[#1a1e26] px-4 py-2 rounded-full border border-[#c5a880]/20 mb-6">
-          The Autumn 2026 Accelerator
+          The New Year 2027 Accelerator
         </span>
         <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl max-w-4xl font-serif leading-tight">
           The Architecture of <span className="text-[#c5a880]">Absolute Sovereignty</span>.
