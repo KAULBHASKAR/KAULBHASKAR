@@ -1,8 +1,8 @@
 // vite.config.ts
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react-swc'
-import tailwindcss from '@tailwindcss/vite'
-import viteCompression from 'vite-plugin-compression'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import tailwindcss from '@tailwindcss/vite';
+import viteCompression from 'vite-plugin-compression';
 
 export default defineConfig({
   plugins: [
@@ -25,9 +25,6 @@ export default defineConfig({
     target: 'esnext',
     chunkSizeWarningLimit: 500,
 
-    // ✅ FIX 1: Let Vite inject <link rel="modulepreload"> ONLY for core entry dependencies
-    // so index.js and vendor-core download in parallel instead of chaining sequentially,
-    // while keeping heavy lazy chunks (calendar, carousel) out of initial preload.
     modulePreload: {
       polyfill: false,
       resolveDependencies: (_filename, deps) => {
@@ -63,12 +60,8 @@ export default defineConfig({
             if (id.includes('gsap')) return 'vendor-gsap';
             if (id.includes('framer-motion')) return 'vendor-motion';
 
-            // 3. Isolated Heavy Components (Loaded on demand)
-            if (
-              id.includes('react-big-calendar') ||
-            ) {
-              return 'vendor-calendar';
-            }
+            // 3. Isolated Heavy Components
+            if (id.includes('react-big-calendar')) return 'vendor-calendar';
             if (id.includes('react-slick') || id.includes('slick-carousel')) {
               return 'vendor-carousel';
             }
@@ -83,13 +76,11 @@ export default defineConfig({
               return 'vendor-ui-icons';
             }
 
-            // ✅ FIX 2: Group remaining small utilities together instead of
-            // creating dozens of tiny 1-4 KiB vendor-pkg-* chunks
+            // 5. All remaining small utilities
             return 'vendor-shared';
           }
         },
       },
     },
   },
-})
-
+});
