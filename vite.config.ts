@@ -67,17 +67,8 @@ export default defineConfig({
             }
             if (id.includes('react-helmet-async')) return 'vendor-helmet';
 
-            // 4. Icons
-            if (
-              id.includes('react-icons') ||
-              id.includes('@radix-ui') ||
-              id.includes('lucide-react')
-            ) {
-              return 'vendor-ui-icons';
-            }
-
-            // 5. All remaining small utilities
-            return 'vendor-shared';
+            // 4. Let Rollup automatically attach remaining packages ONLY to the lazy routes/components that use them
+            return undefined;
           }
         },
       },
