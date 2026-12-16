@@ -1,21 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import Button from "../components/Button";
 import { TiLocationArrow } from "react-icons/ti";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const Hero: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState<number>(1);
   const [bgIndex, setBgIndex] = useState<number>(1);
   const [hasClicked, setHasClicked] = useState<boolean>(false);
   const [shouldPreloadNext, setShouldPreloadNext] = useState<boolean>(false);
+  const [enableBgVideo, setEnableBgVideo] = useState<boolean>(false);
 
   const currentVideoRef = useRef<HTMLVideoElement | null>(null);
   const nextVideoRef = useRef<HTMLVideoElement | null>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
+  const gsapRef = useRef<typeof import("gsap")["default"] | null>(null);
 
   const totalVideo = 4;
   const upcomingVideoIndex = (currentIndex % totalVideo) + 1;
@@ -26,18 +23,78 @@ const Hero: React.FC = () => {
     setCurrentIndex(upcomingVideoIndex);
   };
 
+  // 1. Defer background video download slightly so poster paints instantly as LCP
   useEffect(() => {
-    if (bgVideoRef.current) {
-      bgVideoRef.current.play().catch(() => {
-        // Autoplay blocked by browser policy; poster remains visible
-      });
-    }
-  }, [bgIndex]);
+    const timer = setTimeout(() => setEnableBgVideo(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
 
-  // Video Transition Animation Engine
-  useGSAP(
-    () => {
-      if (hasClicked && nextVideoRef.current) {
+  useEffect(() => {
+    if (enableBgVideo && bgVideoRef.current) {
+      bgVideoRef.current.play().catch(() => {});
+    }
+  }, [bgIndex, enableBgVideo]);
+
+  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint (removes 46 KiB from critical path)
+  useEffect(() => {
+    let ctx: { revert: () => void } | undefined;
+    let isMounted = true;
+
+    const initScrollAnimation = async () => {
+      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+
+      if (!isMounted) return;
+      gsap.registerPlugin(ScrollTrigger);
+      gsapRef.current = gsap;
+
+      ctx = gsap.context(() => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: "#video-frame",
+            start: "center center",
+            end: "bottom center",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        tl.from(
+          "#video-frame",
+          {
+            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+            ease: "power1.inOut",
+          },
+          0
+        );
+      });
+    };
+
+    // Start loading GSAP right after first paint frame completes
+    const rafId = requestAnimationFrame(() => {
+      setTimeout(initScrollAnimation, 100);
+    });
+
+    return () => {
+      isMounted = false;
+      cancelAnimationFrame(rafId);
+      ctx?.revert();
+    };
+  }, []);
+
+  // 3. Video Transition Animation (uses already-loaded GSAP ref, or imports on demand)
+  useEffect(() => {
+    if (!hasClicked || !nextVideoRef.current) return;
+
+    let ctx: { revert: () => void } | undefined;
+
+    const runClickTransition = async () => {
+      const gsap = gsapRef.current ?? (await import("gsap")).default;
+      gsapRef.current = gsap;
+
+      ctx = gsap.context(() => {
         gsap.set("#next-video", { visibility: "visible" });
 
         gsap.to("#next-video", {
@@ -66,47 +123,26 @@ const Hero: React.FC = () => {
           duration: 1.5,
           ease: "power1.inOut",
         });
-      }
-    },
-    { dependencies: [currentIndex], revertOnUpdate: true }
-  );
+      });
+    };
 
-  // Scroll-triggered clip-path animation
-  useGSAP(() => {
-    gsap.set("#video-frame", {
-      clipPath: "polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%)",
-    });
+    runClickTransition();
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: "#video-frame",
-        start: "center center",
-        end: "bottom center",
-        scrub: true,
-        invalidateOnRefresh: true,
-      },
-    });
-
-    tl.from(
-      "#video-frame",
-      {
-        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-        ease: "power1.inOut",
-      },
-      0
-    );
-  }, []);
+    return () => ctx?.revert();
+  }, [currentIndex, hasClicked]);
 
   const getPosterSrc = (index: number) => `/videos/hero-poster-${index}.webp`;
 
   return (
     <div className="relative h-screen w-screen overflow-x-hidden bg-black select-none z-0">
-      {/* LAYER 1: Background Video Framework Only */}
+      {/* LAYER 1: Background Video Framework */}
+      {/* ✅ Set initial clipPath directly in inline style so there is zero layout shift before GSAP loads */}
       <div
         id="video-frame"
+        style={{ clipPath: "polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%)" }}
         className="absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-blue-75 will-change-transform"
       >
-        {/* Mini Preview Trigger: Raised to z-40 so Layer 2 text never blocks hover */}
+        {/* Mini Preview Trigger */}
         <div
           onMouseEnter={() => {
             setShouldPreloadNext(true);
@@ -146,7 +182,7 @@ const Hero: React.FC = () => {
           </div>
         </div>
 
-        {/* Transition Video: Loads only after user triggers a switch */}
+        {/* Transition Video */}
         <video
           key={`next-${currentIndex}`}
           ref={nextVideoRef}
@@ -177,18 +213,22 @@ const Hero: React.FC = () => {
           key={`bg-${bgIndex}`}
           ref={bgVideoRef}
           poster={getPosterSrc(bgIndex)}
-          preload="metadata"
-          autoPlay
+          preload={enableBgVideo ? "metadata" : "none"}
+          autoPlay={enableBgVideo}
           loop
           muted
           playsInline
           className="absolute left-0 top-0 size-full object-cover"
           onCanPlay={() => {
-            bgVideoRef.current?.play().catch(() => {});
+            if (enableBgVideo) bgVideoRef.current?.play().catch(() => {});
           }}
         >
-          <source src={`/videos/hero-bg-${bgIndex}.webm`} type="video/webm" />
-          <source src={`/videos/hero-bg-${bgIndex}.mp4`} type="video/mp4" />
+          {enableBgVideo && (
+            <>
+              <source src={`/videos/hero-bg-${bgIndex}.webm`} type="video/webm" />
+              <source src={`/videos/hero-bg-${bgIndex}.mp4`} type="video/mp4" />
+            </>
+          )}
         </video>
 
         <h1 className="special-font hero-heading absolute bottom-5 right-10 z-40 bg-linear-to-r from-green-400 via-red-500 to-indigo-500 bg-clip-text text-transparent pointer-events-none">
@@ -196,7 +236,7 @@ const Hero: React.FC = () => {
         </h1>
       </div>
 
-      {/* LAYER 2: Master Floating Interactive Typography Overlay Context */}
+      {/* LAYER 2: Master Floating Interactive Typography Overlay */}
       <div className="absolute left-0 top-0 z-30 size-full overflow-y-auto md:overflow-hidden bg-transparent pointer-events-none flex flex-col justify-start">
         <div className="mt-20 sm:mt-24 px-5 sm:px-10 max-w-sm sm:max-w-xl pointer-events-auto pb-10">
           <h2 className="special-font hero-heading text-5xl sm:text-8xl bg-linear-to-r from-green-500 via-red-500 to-indigo-600 bg-clip-text text-transparent relative">
