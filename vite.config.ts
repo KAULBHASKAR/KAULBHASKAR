@@ -66,8 +66,6 @@ export default defineConfig({
             // 3. Isolated Heavy Components (Loaded on demand)
             if (
               id.includes('react-big-calendar') ||
-              id.includes('moment') ||
-              id.includes('date-fns')
             ) {
               return 'vendor-calendar';
             }
