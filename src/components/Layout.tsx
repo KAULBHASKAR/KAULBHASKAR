@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router'; 
 import { Helmet } from 'react-helmet-async';
-import Navbar from './Navbar'; // Static import: above-the-fold, avoids extra network hop
+import Navbar from './Navbar';
 
 const Footer = lazy(() => import('./Footer'));
 // Split the WhatsApp Widget into its own separate chunk
