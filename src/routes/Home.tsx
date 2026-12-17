@@ -131,7 +131,7 @@ const Home: React.FC = () => {
           </Suspense>
         </>
       ) : (
-       <div className="flex-center h-[500px] w-full bg-amber-100 text-amber-950 rounded-xl border border-amber-300">
+       <div className="flex-center h-[500px] w-full bg-zinc-900 text-zinc-300 rounded-xl border border-zinc-800">
           <span className="animate-pulse">Loading Event Dashboard Workspace...</span>
        </div>
       )}
