@@ -23,19 +23,51 @@ const Hero: React.FC = () => {
     setCurrentIndex(upcomingVideoIndex);
   };
 
+  // Helper to safely force playback
+  const safePlay = (video: HTMLVideoElement | null) => {
+    if (!video) return;
+    video.muted = true; // Ensure muted property is explicitly set for autoplay policies
+    if (video.paused) {
+      video.play().catch(() => {});
+    }
+  };
+
   // 1. Defer background video download slightly so poster paints instantly as LCP
   useEffect(() => {
     const timer = setTimeout(() => setEnableBgVideo(true), 300);
     return () => clearTimeout(timer);
   }, []);
 
+  // Load and play background video whenever bgIndex or enableBgVideo updates
   useEffect(() => {
-    if (enableBgVideo && bgVideoRef.current) {
-      bgVideoRef.current.play().catch(() => {});
-    }
+    const video = bgVideoRef.current;
+    if (!enableBgVideo || !video) return;
+
+    video.load(); // Required when <source> elements are rendered dynamically
+    safePlay(video);
   }, [bgIndex, enableBgVideo]);
 
-  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint (removes 46 KiB from critical path)
+  // Resume videos automatically when tab becomes visible or window regains focus
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        safePlay(bgVideoRef.current);
+        if (shouldPreloadNext) {
+          safePlay(currentVideoRef.current);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleVisibilityChange);
+    };
+  }, [shouldPreloadNext]);
+
+  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint
   useEffect(() => {
     let ctx: { revert: () => void } | undefined;
     let isMounted = true;
@@ -72,7 +104,6 @@ const Hero: React.FC = () => {
       });
     };
 
-    // Start loading GSAP right after first paint frame completes
     const rafId = requestAnimationFrame(() => {
       setTimeout(initScrollAnimation, 100);
     });
@@ -84,7 +115,7 @@ const Hero: React.FC = () => {
     };
   }, []);
 
-  // 3. Video Transition Animation (uses already-loaded GSAP ref, or imports on demand)
+  // 3. Video Transition Animation
   useEffect(() => {
     if (!hasClicked || !nextVideoRef.current) return;
 
@@ -93,6 +124,11 @@ const Hero: React.FC = () => {
     const runClickTransition = async () => {
       const gsap = gsapRef.current ?? (await import("gsap")).default;
       gsapRef.current = gsap;
+
+      const nextVid = nextVideoRef.current;
+      if (nextVid) {
+        nextVid.load();
+      }
 
       ctx = gsap.context(() => {
         gsap.set("#next-video", { visibility: "visible" });
@@ -105,7 +141,7 @@ const Hero: React.FC = () => {
           duration: 1,
           ease: "power1.inOut",
           onStart: () => {
-            nextVideoRef.current?.play().catch(() => {});
+            safePlay(nextVideoRef.current);
           },
           onComplete: () => {
             setBgIndex(currentIndex);
@@ -136,7 +172,6 @@ const Hero: React.FC = () => {
   return (
     <div className="relative h-screen w-screen overflow-x-hidden bg-black select-none z-0">
       {/* LAYER 1: Background Video Framework */}
-      {/* ✅ Set initial clipPath directly in inline style so there is zero layout shift before GSAP loads */}
       <div
         id="video-frame"
         style={{ clipPath: "polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%)" }}
@@ -146,7 +181,7 @@ const Hero: React.FC = () => {
         <div
           onMouseEnter={() => {
             setShouldPreloadNext(true);
-            currentVideoRef.current?.play().catch(() => {});
+            safePlay(currentVideoRef.current);
           }}
           className="mask-clip-path absolute-center absolute z-40 size-64 cursor-pointer overflow-hidden rounded-lg group"
         >
@@ -163,6 +198,10 @@ const Hero: React.FC = () => {
               loop
               muted
               playsInline
+              onEnded={(e) => {
+                e.currentTarget.currentTime = 0;
+                safePlay(e.currentTarget);
+              }}
               id="current-video"
               className="size-64 origin-center scale-150 object-cover object-center bg-black"
             >
@@ -191,6 +230,10 @@ const Hero: React.FC = () => {
           loop
           muted
           playsInline
+          onEnded={(e) => {
+            e.currentTarget.currentTime = 0;
+            safePlay(e.currentTarget);
+          }}
           id="next-video"
           className="absolute-center invisible absolute z-15 size-64 object-cover"
         >
@@ -213,14 +256,24 @@ const Hero: React.FC = () => {
           key={`bg-${bgIndex}`}
           ref={bgVideoRef}
           poster={getPosterSrc(bgIndex)}
-          preload={enableBgVideo ? "metadata" : "none"}
+          preload={enableBgVideo ? "auto" : "none"}
           autoPlay={enableBgVideo}
           loop
           muted
           playsInline
           className="absolute left-0 top-0 size-full object-cover"
           onCanPlay={() => {
-            if (enableBgVideo) bgVideoRef.current?.play().catch(() => {});
+            if (enableBgVideo) safePlay(bgVideoRef.current);
+          }}
+          onPause={() => {
+            // Prevent unexpected pauses while page is visible
+            if (enableBgVideo && document.visibilityState === "visible") {
+              safePlay(bgVideoRef.current);
+            }
+          }}
+          onEnded={(e) => {
+            e.currentTarget.currentTime = 0;
+            safePlay(e.currentTarget);
           }}
         >
           {enableBgVideo && (
@@ -248,6 +301,8 @@ const Hero: React.FC = () => {
               K<b>a</b>u<b>l</b>
             </span>
           </h2>
+
+
 
           <p className="mt-2 mb-6 font-robert-regular text-md sm:text-lg text-white leading-relaxed select-text">
             त्रिपुरास्या महादेवी भुक्ति-मुक्ति-फल-प्रदा।
