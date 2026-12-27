@@ -1,33 +1,13 @@
 // src/components/Layout.tsx
-import { lazy, Suspense, useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
-import { Helmet } from "react-helmet-async";
-import Navbar from "./Navbar";
+import { lazy, Suspense } from 'react';
+import { Outlet, ScrollRestoration } from 'react-router'; 
+import { Helmet } from 'react-helmet-async';
+import Navbar from './Navbar';
 
-const Footer = lazy(() => import("./Footer"));
+
+const Footer = lazy(() => import('./Footer'));
 // Split the WhatsApp Widget into its own separate chunk
-const WhatsAppWidget = lazy(() =>
-  import("./WhatsAppWidget").then((module) => ({
-    default: module.WhatsAppWidget,
-  }))
-);
-
-function RouteScrollReset() {
-  const { pathname, hash } = useLocation();
-
-  useEffect(() => {
-    if (hash) {
-      const target = document.getElementById(hash.slice(1));
-      if (target) {
-        target.scrollIntoView();
-        return;
-      }
-    }
-    window.scrollTo(0, 0);
-  }, [pathname, hash]);
-
-  return null;
-}
+const WhatsAppWidget = lazy(() => import('./WhatsAppWidget').then(module => ({ default: module.WhatsAppWidget })));
 
 export default function Layout() {
   return (
@@ -37,25 +17,25 @@ export default function Layout() {
         <meta name="twitter:card" content="summary_large_image" />
       </Helmet>
 
-      <RouteScrollReset />
+      <ScrollRestoration /> 
 
       <header className="layout-header">
-        <Navbar />
+        <Navbar /> 
       </header>
 
       <main className="flex-1">
         <Outlet />
       </main>
-
+      
       <Suspense fallback={null}>
         <Footer />
       </Suspense>
 
       {/* Wrap with Suspense so it loads in the background */}
       <Suspense fallback={null}>
-        <WhatsAppWidget
-          phoneNumber="919934418459"
-          message="Hi! I have a question about your services."
+        <WhatsAppWidget 
+          phoneNumber="919934418459" 
+          message="Hi! I have a question about your services." 
         />
       </Suspense>
     </div>
