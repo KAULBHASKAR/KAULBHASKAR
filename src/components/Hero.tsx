@@ -5,22 +5,23 @@ import { TiLocationArrow } from "react-icons/ti";
 const Hero: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState<number>(1);
   const [bgIndex, setBgIndex] = useState<number>(1);
-  const [hasClicked, setHasClicked] = useState<boolean>(false);
+  const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
   const [shouldPreloadNext, setShouldPreloadNext] = useState<boolean>(false);
   const [enableBgVideo, setEnableBgVideo] = useState<boolean>(false);
 
+  const videoFrameRef = useRef<HTMLDivElement | null>(null);
   const currentVideoRef = useRef<HTMLVideoElement | null>(null);
   const nextVideoRef = useRef<HTMLVideoElement | null>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
-  const gsapRef = useRef<typeof import("gsap")["default"] | null>(null);
 
   const totalVideo = 4;
   const upcomingVideoIndex = (currentIndex % totalVideo) + 1;
 
   const handleMiniVideoClick = () => {
-    setHasClicked(true);
+    if (isTransitioning) return;
     setShouldPreloadNext(true);
     setCurrentIndex(upcomingVideoIndex);
+    setIsTransitioning(true);
   };
 
   // 1. Defer background video download slightly so poster paints instantly as LCP
@@ -35,109 +36,89 @@ const Hero: React.FC = () => {
     }
   }, [bgIndex, enableBgVideo]);
 
-  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint
+  // 2. Native rAF-throttled scroll listener replacing GSAP ScrollTrigger
   useEffect(() => {
-    let ctx: { revert: () => void } | undefined;
-    let isMounted = true;
+    let ticking = false;
 
-    const initScrollAnimation = async () => {
-      const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
+    const updateClipPath = () => {
+      const frame = videoFrameRef.current;
+      if (frame) {
+        const rect = frame.getBoundingClientRect();
+        // Matches GSAP ScrollTrigger: start "center center" -> end "bottom center"
+        const progress = Math.min(1, Math.max(0, -rect.top / (rect.height * 0.5)));
 
-      if (!isMounted) return;
-      gsap.registerPlugin(ScrollTrigger);
-      gsapRef.current = gsap;
+        const x1 = (14 * progress).toFixed(2);
+        const x2 = (100 - 28 * progress).toFixed(2);
+        const x3 = (100 - 10 * progress).toFixed(2);
+        const y3 = (100 - 10 * progress).toFixed(2);
 
-      ctx = gsap.context(() => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: "#video-frame",
-            start: "center center",
-            end: "bottom center",
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        tl.from(
-          "#video-frame",
-          {
-            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            ease: "power1.inOut",
-          },
-          0
-        );
-      });
+        frame.style.clipPath = `polygon(${x1}% 0%, ${x2}% 0%, ${x3}% ${y3}%, 0% 100%)`;
+      }
+      ticking = false;
     };
 
-    const rafId = requestAnimationFrame(() => {
-      setTimeout(initScrollAnimation, 100);
-    });
+    const onScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(updateClipPath);
+        ticking = true;
+      }
+    };
+
+    updateClipPath();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
 
     return () => {
-      isMounted = false;
-      cancelAnimationFrame(rafId);
-      ctx?.revert();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
-  // 3. Video Transition Animation (runs after user clicks preview)
+  // 3. Play transition video when clicked
   useEffect(() => {
-    if (!hasClicked || !nextVideoRef.current) return;
-
-    let ctx: { revert: () => void } | undefined;
-
-    const runClickTransition = async () => {
-      const gsap = gsapRef.current ?? (await import("gsap")).default;
-      gsapRef.current = gsap;
-
-      ctx = gsap.context(() => {
-        gsap.set("#next-video", { visibility: "visible" });
-
-        gsap.to("#next-video", {
-          transformOrigin: "center center",
-          scale: 1,
-          width: "100%",
-          height: "100%",
-          duration: 1,
-          ease: "power1.inOut",
-          onStart: () => {
-            nextVideoRef.current?.play().catch(() => {});
-          },
-          onComplete: () => {
-            setBgIndex(currentIndex);
-            gsap.set("#next-video", {
-              visibility: "hidden",
-              width: "16rem",
-              height: "16rem",
-            });
-          },
-        });
-
-        gsap.from("#current-video", {
-          transformOrigin: "center center",
-          scale: 0,
-          duration: 1.5,
-          ease: "power1.inOut",
-        });
-      });
-    };
-
-    runClickTransition();
-
-    return () => ctx?.revert();
-  }, [currentIndex, hasClicked]);
+    if (isTransitioning && nextVideoRef.current) {
+      nextVideoRef.current.play().catch(() => {});
+    }
+  }, [isTransitioning, currentIndex]);
 
   const getPosterSrc = (index: number) => `/videos/hero-poster-${index}.webp`;
 
   return (
     <div className="relative h-screen w-screen overflow-x-hidden bg-black select-none z-0">
+      <style>{`
+        @keyframes heroExpand {
+          from {
+            width: 16rem;
+            height: 16rem;
+            transform: scale(0.95);
+          }
+          to {
+            width: 100%;
+            height: 100%;
+            transform: scale(1);
+          }
+        }
+        @keyframes heroPopIn {
+          from {
+            transform: scale(0);
+          }
+          to {
+            transform: scale(1.5);
+          }
+        }
+        .animate-hero-expand {
+          animation: heroExpand 1s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+        }
+        .animate-hero-pop {
+          animation: heroPopIn 1.5s cubic-bezier(0.42, 0, 0.58, 1);
+        }
+      `}</style>
+
       {/* LAYER 1: Background Video Framework */}
       <div
         id="video-frame"
-        style={{ clipPath: "polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%)" }}
+        ref={videoFrameRef}
+        style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" }}
         className="absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-blue-75 will-change-transform"
       >
         {/* Mini Preview Trigger */}
@@ -162,7 +143,9 @@ const Hero: React.FC = () => {
               muted
               playsInline
               id="current-video"
-              className="size-64 origin-center scale-150 object-cover object-center bg-black"
+              className={`size-64 origin-center scale-150 object-cover object-center bg-black ${
+                isTransitioning ? "animate-hero-pop" : ""
+              }`}
             >
               {shouldPreloadNext && (
                 <>
@@ -180,8 +163,8 @@ const Hero: React.FC = () => {
           </div>
         </div>
 
-        {/* Transition Video: Mounted only after first click */}
-        {hasClicked && (
+        {/* Transition Video: Mounted only during click transition */}
+        {isTransitioning && (
           <video
             key={`next-${currentIndex}`}
             ref={nextVideoRef}
@@ -191,7 +174,11 @@ const Hero: React.FC = () => {
             muted
             playsInline
             id="next-video"
-            className="absolute-center invisible absolute z-15 size-64 object-cover"
+            onAnimationEnd={() => {
+              setBgIndex(currentIndex);
+              setIsTransitioning(false);
+            }}
+            className="absolute-center absolute z-15 size-64 object-cover animate-hero-expand"
           >
             <source
               src={`/videos/hero-bg-${currentIndex}.webm`}
