@@ -38,13 +38,23 @@ const BentoTilt: FC<BentoTiltProps> = ({ children, className = "" }) => {
   );
 };
 
-interface BentoCardProps {
+interface MediaItem {
   src: string;
+  width: number;
+  height: number;
+  alt: string;
   title?: ReactNode;
   description?: string;
 }
 
-const BentoCard: FC<BentoCardProps> = ({ src, title, description }) => {
+const BentoCard: FC<MediaItem> = ({
+  src,
+  width,
+  height,
+  alt,
+  title,
+  description,
+}) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const isYouTube = src.includes("youtube.com") || src.includes("youtu.be");
@@ -61,7 +71,6 @@ const BentoCard: FC<BentoCardProps> = ({ src, title, description }) => {
     return `${cleanUrl}?autoplay=1`;
   };
 
-  // Modified: load thumbnails from public/img folder
   const getYouTubeThumbnail = (url: string): string => {
     let videoId = "";
     if (url.includes("watch?v=")) {
@@ -69,7 +78,6 @@ const BentoCard: FC<BentoCardProps> = ({ src, title, description }) => {
     } else if (url.includes("youtu.be")) {
       videoId = url.split("youtu.be/")[1];
     }
-    // Ensure you have /public/img/{videoId}.jpg or .webp files
     return `/img/${videoId}.webp`;
   };
 
@@ -79,23 +87,30 @@ const BentoCard: FC<BentoCardProps> = ({ src, title, description }) => {
         isPlaying ? (
           <iframe
             src={getYouTubeEmbedUrl(src)}
-            title={typeof title === "string" ? title : "YouTube video"}
-            frameBorder="0"
+            title={typeof title === "string" ? title : alt}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            className="w-full h-auto aspect-video"
+            className="w-full h-auto aspect-video border-0"
           />
         ) : (
           <img
             src={getYouTubeThumbnail(src)}
-            alt={typeof title === "string" ? title : "YouTube thumbnail"}
-            className="w-full h-auto object-contain bg-black"
+            alt={typeof title === "string" ? title : alt}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-auto aspect-video object-contain bg-black"
           />
         )
       ) : isImage ? (
         <img
           src={src}
-          alt={typeof title === "string" ? title : "Gallery image"}
+          alt={typeof title === "string" ? title : alt}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
           className="w-full h-auto object-contain bg-black"
         />
       ) : (
@@ -132,18 +147,59 @@ const BentoCard: FC<BentoCardProps> = ({ src, title, description }) => {
   );
 };
 
-const Gallery: FC = () => {
-  const mediaItems = [
-    "https://youtu.be/KJn2Leu8yVo",
-    "https://youtu.be/WhknjROROXM",
-    "https://youtu.be/ht_cYcnxlSQ",
-    "https://youtu.be/XJPMQzTKq0g",
-    "/img/Vindhyachal1.webp",
-    "/img/Vindhyachal2.webp",
-    "/img/Vindhyachal3.webp",
-    "/img/img-2.webp",
-  ];
+const mediaItems: MediaItem[] = [
+  {
+    src: "https://youtu.be/KJn2Leu8yVo",
+    width: 1280,
+    height: 720,
+    alt: "Saptashati Dhanprada Sadhana video thumbnail",
+  },
+  {
+    src: "https://youtu.be/WhknjROROXM",
+    width: 1280,
+    height: 720,
+    alt: "Sri Yantra Pujan Rahasya video thumbnail",
+  },
+  {
+    src: "https://youtu.be/ht_cYcnxlSQ",
+    width: 1280,
+    height: 720,
+    alt: "Vana Durga Sadhana video thumbnail",
+  },
+  {
+    src: "https://youtu.be/XJPMQzTKq0g",
+    width: 1280,
+    height: 720,
+    alt: "Mahalakshmi Sadhana video thumbnail",
+  },
+  // Replace 828 / 620 below with the exact pixel dimensions of each local file
+  {
+    src: "/img/Vindhyachal1.webp",
+    width: 828,
+    height: 620,
+    alt: "Vindhyachal gallery photo 1",
+  },
+  {
+    src: "/img/Vindhyachal2.webp",
+    width: 828,
+    height: 620,
+    alt: "Vindhyachal gallery photo 2",
+  },
+  {
+    src: "/img/Vindhyachal3.webp",
+    width: 828,
+    height: 620,
+    alt: "Vindhyachal gallery photo 3",
+  },
+  {
+    src: "/img/img-2.webp",
+    width: 828,
+    height: 620,
+    alt: "Sadhana meditation gallery photo",
+  },
+];
 
+const Gallery: FC = () => {
   return (
     <section className="bg-black">
       <div className="container mx-auto px-3 md:px-10">
@@ -154,12 +210,12 @@ const Gallery: FC = () => {
         </div>
 
         <div className="grid h-auto grid-cols-1 md:grid-cols-2 gap-5">
-          {mediaItems.map((src, i) => (
+          {mediaItems.map((item) => (
             <BentoTilt
-              key={i}
+              key={item.src}
               className="border-hsl relative mb-7 w-full overflow-hidden rounded-md"
             >
-              <BentoCard src={src} />
+              <BentoCard {...item} />
             </BentoTilt>
           ))}
         </div>
