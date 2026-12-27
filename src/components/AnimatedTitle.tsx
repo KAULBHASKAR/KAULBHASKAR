@@ -21,7 +21,6 @@ const AnimatedTitle: React.FC<AnimatedTitleProps> = ({
         setIsVisible(entry.isIntersecting);
       },
       {
-        // Triggers when top of element reaches 85% down the viewport
         rootMargin: "0px 0px -15% 0px",
         threshold: 0,
       }
@@ -34,7 +33,10 @@ const AnimatedTitle: React.FC<AnimatedTitleProps> = ({
   let wordCounter = 0;
 
   return (
-    <div ref={containerRef} className={`animated-title ${containerClass}`}>
+    <div
+      ref={containerRef}
+      className={`animated-title ${isVisible ? "is-visible" : ""} ${containerClass}`}
+    >
       <style>{`
         .animated-title .animated-word {
           display: inline-block;
