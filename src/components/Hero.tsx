@@ -35,7 +35,7 @@ const Hero: React.FC = () => {
     }
   }, [bgIndex, enableBgVideo]);
 
-  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint (removes 46 KiB from critical path)
+  // 2. Dynamically load GSAP + ScrollTrigger AFTER initial paint
   useEffect(() => {
     let ctx: { revert: () => void } | undefined;
     let isMounted = true;
@@ -72,7 +72,6 @@ const Hero: React.FC = () => {
       });
     };
 
-    // Start loading GSAP right after first paint frame completes
     const rafId = requestAnimationFrame(() => {
       setTimeout(initScrollAnimation, 100);
     });
@@ -84,7 +83,7 @@ const Hero: React.FC = () => {
     };
   }, []);
 
-  // 3. Video Transition Animation (uses already-loaded GSAP ref, or imports on demand)
+  // 3. Video Transition Animation (runs after user clicks preview)
   useEffect(() => {
     if (!hasClicked || !nextVideoRef.current) return;
 
@@ -136,7 +135,6 @@ const Hero: React.FC = () => {
   return (
     <div className="relative h-screen w-screen overflow-x-hidden bg-black select-none z-0">
       {/* LAYER 1: Background Video Framework */}
-      {/* ✅ Set initial clipPath directly in inline style so there is zero layout shift before GSAP loads */}
       <div
         id="video-frame"
         style={{ clipPath: "polygon(14% 0%, 72% 0%, 90% 90%, 0% 100%)" }}
@@ -182,31 +180,29 @@ const Hero: React.FC = () => {
           </div>
         </div>
 
-        {/* Transition Video */}
-        <video
-          key={`next-${currentIndex}`}
-          ref={nextVideoRef}
-          poster={getPosterSrc(currentIndex)}
-          preload={hasClicked ? "auto" : "none"}
-          loop
-          muted
-          playsInline
-          id="next-video"
-          className="absolute-center invisible absolute z-15 size-64 object-cover"
-        >
-          {hasClicked && (
-            <>
-              <source
-                src={`/videos/hero-bg-${currentIndex}.webm`}
-                type="video/webm"
-              />
-              <source
-                src={`/videos/hero-bg-${currentIndex}.mp4`}
-                type="video/mp4"
-              />
-            </>
-          )}
-        </video>
+        {/* Transition Video: Mounted only after first click */}
+        {hasClicked && (
+          <video
+            key={`next-${currentIndex}`}
+            ref={nextVideoRef}
+            poster={getPosterSrc(currentIndex)}
+            preload="auto"
+            loop
+            muted
+            playsInline
+            id="next-video"
+            className="absolute-center invisible absolute z-15 size-64 object-cover"
+          >
+            <source
+              src={`/videos/hero-bg-${currentIndex}.webm`}
+              type="video/webm"
+            />
+            <source
+              src={`/videos/hero-bg-${currentIndex}.mp4`}
+              type="video/mp4"
+            />
+          </video>
+        )}
 
         {/* Active Background Video */}
         <video
@@ -239,32 +235,22 @@ const Hero: React.FC = () => {
       {/* LAYER 2: Master Floating Interactive Typography Overlay */}
       <div className="absolute left-0 top-0 z-30 size-full overflow-y-auto md:overflow-hidden bg-transparent pointer-events-none flex flex-col justify-start">
         <div className="mt-20 sm:mt-24 px-5 sm:px-10 max-w-sm sm:max-w-xl pointer-events-auto pb-10">
-          <h2 className="special-font hero-heading text-5xl sm:text-8xl bg-linear-to-r from-green-500 via-red-500 to-indigo-600 bg-clip-text text-transparent relative">
-            Kaul
-            <span
-              className="absolute inset-0 select-none pointer-events-none"
-              aria-hidden="true"
-            >
-              K<b>a</b>u<b>l</b>
-            </span>
+          <h2 className="special-font hero-heading text-5xl sm:text-8xl bg-linear-to-r from-green-500 via-red-500 to-indigo-600 bg-clip-text text-transparent">
+            K<b>a</b>u<b>l</b>
           </h2>
 
-          <p className="mt-2 mb-6 font-robert-regular text-md sm:text-lg text-white leading-relaxed select-text">
-            त्रिपुरास्या महादेवी भुक्ति-मुक्ति-फल-प्रदा।
-            <br />
-            न गुरोः सदृशं वस्तु न देवः शङ्करोपमः॥
-            <br />
-            न च कौलात् परो योगी न विद्या त्रैपुरी समा।
-            <br />
-            न च शान्तेः परं ज्ञानं न च क्षान्तेः परं सुखम्॥
-            <br />
-            <br />
-            <span className="block text-white antialiased font-large opacity-95">
-              I can help ultra-high-net-worth individuals, executives, and
-              global leaders dismantle subconscious limitations, master absolute
-              mental focus and build sustainable material empires through
-              timeless metaphysical laws.
-            </span>
+          <p className="mt-2 mb-4 font-robert-regular text-md sm:text-lg text-white leading-relaxed whitespace-pre-line select-text">
+            {`त्रिपुरास्या महादेवी भुक्ति-मुक्ति-फल-प्रदा।
+न गुरोः सदृशं वस्तु न देवः शङ्करोपमः॥
+न च कौलात् परो योगी न विद्या त्रैपुरी समा।
+न च शान्तेः परं ज्ञानं न च क्षान्तेः परं सुखम्॥`}
+          </p>
+
+          <p className="mb-6 font-robert-regular text-md sm:text-lg text-white/95 leading-relaxed antialiased select-text">
+            I can help ultra-high-net-worth individuals, executives, and global
+            leaders dismantle subconscious limitations, master absolute mental
+            focus and build sustainable material empires through timeless
+            metaphysical laws.
           </p>
 
           <Button
