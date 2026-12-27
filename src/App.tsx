@@ -1,7 +1,17 @@
 // src/App.tsx
-import { createBrowserRouter, RouterProvider } from 'react-router';
-import Layout from './components/Layout'; 
-import ScrollToTop from './components/ScrollToTop'; 
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route } from "react-router";
+import Layout from "./components/Layout";
+import ScrollToTop from "./components/ScrollToTop";
+
+const Home = lazy(() => import("./routes/Home"));
+const About = lazy(() => import("./routes/About"));
+const Services = lazy(() => import("./routes/Services"));
+const Blog = lazy(() => import("./routes/Blog"));
+const Contact = lazy(() => import("./routes/Contact"));
+const BlogPost = lazy(() => import("./routes/BlogPost"));
+const Profile = lazy(() => import("./routes/Profile"));
+
 // Static LCP text fallback component to prevent duplication
 const HomeStaticFallback = () => (
   <p className="mb-5 max-w-72 font-robert-regular text-white lcp-static-fallback">
@@ -12,52 +22,70 @@ const HomeStaticFallback = () => (
 // Fallback spinner for standard pages
 const PageLoadingSpinner = () => <div className="loading-spinner" />;
 
-const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <Layout />, 
-    // Configures the default lazy-loading fallback spinner for all interior routes
-    HydrateFallback: PageLoadingSpinner,
-    children: [
-      { 
-        index: true, 
-        lazy: () => import('./routes/Home').then(module => ({ Component: module.default })),
-        // Keeps the precise custom Sanskrit LCP placeholder pinned just for the home view
-        hydrateFallbackElement: <HomeStaticFallback />
-      },
-      { 
-        path: "about-us", 
-        lazy: () => import('./routes/About').then(module => ({ Component: module.default })) 
-      },
-      { 
-        path: "services", 
-        lazy: () => import('./routes/Services').then(module => ({ Component: module.default })) 
-      },
-      { 
-        path: "blog", 
-        lazy: () => import('./routes/Blog').then(module => ({ Component: module.default })) 
-      },
-      { 
-        path: "contact", 
-        lazy: () => import('./routes/Contact').then(module => ({ Component: module.default })) 
-      },
-      { 
-        path: ":slug", 
-        lazy: () => import('./routes/BlogPost').then(module => ({ Component: module.default })) 
-      },
-      { 
-        path: "profile", 
-        lazy: () => import('./routes/Profile').then(module => ({ Component: module.default })) 
-      },
-    ],
-  },
-]);
-
 export default function App() {
   return (
-    <>
-      <RouterProvider router={router} />
+    <BrowserRouter>
       <ScrollToTop />
-    </>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route
+            index
+            element={
+              <Suspense fallback={<HomeStaticFallback />}>
+                <Home />
+              </Suspense>
+            }
+          />
+          <Route
+            path="about-us"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <About />
+              </Suspense>
+            }
+          />
+          <Route
+            path="services"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <Services />
+              </Suspense>
+            }
+          />
+          <Route
+            path="blog"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <Blog />
+              </Suspense>
+            }
+          />
+          <Route
+            path="contact"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <Contact />
+              </Suspense>
+            }
+          />
+          <Route
+            path=":slug"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <BlogPost />
+              </Suspense>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <Suspense fallback={<PageLoadingSpinner />}>
+                <Profile />
+              </Suspense>
+            }
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
