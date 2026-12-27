@@ -5,14 +5,9 @@ import type { Event, View, DateLocalizer } from "react-big-calendar";
 import type { FC } from "react";
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
+import "react-big-calendar/lib/css/react-big-calendar.css";
 
-// Load the exact local stylesheet from your node_modules directory 
-// as a raw text string, completely hiding it from Vite's render-blocking CSS compiler.
-import rawCalendarStyles from "react-big-calendar/lib/css/react-big-calendar.css?raw";
-
-const locales = {
-  "en-US": enUS,
-};
+const locales = { "en-US": enUS };
 
 const localizer: DateLocalizer = dateFnsLocalizer({
   format,
@@ -30,12 +25,19 @@ const events: Event[] = [
   },
 ];
 
+const customStyles = `
+  .rbc-calendar { min-width: 100%; overflow-x: auto; }
+  .rbc-off-range-bg { background-color: #e5e7eb !important; }
+  .rbc-off-range .rbc-button-link { color: #4b5563 !important; }
+  .rbc-button-link { color: #111827 !important; font-weight: 600; }
+`;
+
 const CalendarComponent: FC = () => {
   const [currentDate, setCurrentDate] = useState(events[0].start);
   const [currentView, setCurrentView] = useState<View>("month");
 
   return (
-    <div
+    <section
       style={{
         height: "100vh",
         width: "90vw",
@@ -43,17 +45,7 @@ const CalendarComponent: FC = () => {
         contain: "layout style",
       }}
     >
-      {/* Inlining the raw library stylesheet directly into the component.
-          Your exact local styles load on demand without creating a blocking .css file. */}
-      <style>{rawCalendarStyles}</style>
-
-      {/* Your custom override classes remain positioned underneath */}
-      <style>{`
-        .rbc-calendar { min-width: 100%; overflow-x: auto; }
-        .rbc-off-range-bg { background-color: #e5e7eb !important; }
-        .rbc-off-range .rbc-button-link { color: #4b5563 !important; }
-        .rbc-button-link { color: #111827 !important; font-weight: 600; }
-      `}</style>
+      <style>{customStyles}</style>
 
       <h2
         style={{
@@ -67,25 +59,18 @@ const CalendarComponent: FC = () => {
         Upcoming Event
       </h2>
 
-      <div
-        style={{
-          height: 500,
-          contain: "content",
-        }}
-      >
-        <Calendar
-          localizer={localizer}
-          events={events}
-          startAccessor="start"
-          endAccessor="end"
-          style={{ height: 500 }}
-          date={currentDate}
-          onNavigate={(newDate) => setCurrentDate(newDate)}
-          view={currentView}
-          onView={(newView) => setCurrentView(newView)}
-        />
-      </div>
-    </div>
+      <Calendar
+        localizer={localizer}
+        events={events}
+        startAccessor="start"
+        endAccessor="end"
+        style={{ height: 500, contain: "content" }}
+        date={currentDate}
+        onNavigate={(newDate) => setCurrentDate(newDate)}
+        view={currentView}
+        onView={(newView) => setCurrentView(newView)}
+      />
+    </section>
   );
 };
 
