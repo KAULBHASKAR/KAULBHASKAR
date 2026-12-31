@@ -133,7 +133,7 @@ export default function Blog() {
           {JSON.stringify(blogListSchema)}
         </script>
       </Helmet>
-      <h1 className="special-font hero-heading text-center my-24 bg-linear-to-b from-green-300 via-black to-indigo-400 bg-clip-text text-transparent drop-shadow-sm pointer-events-none">
+      <h1 className="special-font hero-heading text-center my-24 bg-linear-to-b from-green-300 via-black to-red-400 bg-clip-text text-transparent drop-shadow-sm pointer-events-none">
         BLOG
       </h1>
 
