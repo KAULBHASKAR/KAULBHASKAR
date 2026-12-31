@@ -36,7 +36,7 @@ export default function Footer() {
         {/* Copyright - Fixed structure space block allocation */}
         <div className="h-5 flex items-center justify-center md:justify-start">
           <p className="text-center text-sm font-light md:text-left subpixel-antialiased whitespace-nowrap">
-            © KAUL BHASKAR 2026. All rights reserved
+            © KAUL BHASKAR 2027. All rights reserved
           </p>
         </div>
 
